@@ -41,7 +41,7 @@ If macOS blocks it, review Apple's guidance before choosing to open it:
 https://support.apple.com/en-gb/102445
 
 Source, licence and release information:
-https://github.com/GenQu4rk/Frontdrop
+https://github.com/Qu4rk/Frontdrop
 EOF
 codesign --verify --deep --strict "$STAGING/payload/Frontdrop.app"
 hdiutil create -volname "Frontdrop $VERSION" -srcfolder "$STAGING/payload" \

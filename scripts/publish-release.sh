@@ -2,7 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-REPOSITORY="GenQu4rk/Frontdrop"
+REPOSITORY="Qu4rk/Frontdrop"
+OWNER="${REPOSITORY%%/*}"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' packaging/Info.plist)"
 TAG="v$VERSION"
 NOTES="docs/releases/$TAG.md"
@@ -16,8 +17,8 @@ fi
 if [ "$(git remote get-url origin)" != "https://github.com/$REPOSITORY.git" ] && [ "$(git remote get-url origin)" != "git@github.com:$REPOSITORY.git" ]; then
     printf 'The origin remote must be %s.\n' "$REPOSITORY" >&2; exit 1
 fi
-if [ "$(gh api user --jq .login)" != "GenQu4rk" ]; then
-    printf 'Sign in to GitHub CLI as GenQu4rk before publishing.\n' >&2; exit 1
+if [ "$(gh api user --jq .login)" != "$OWNER" ]; then
+    printf 'Sign in to GitHub CLI as %s before publishing.\n' "$OWNER" >&2; exit 1
 fi
 if [ ! -f "$NOTES" ]; then
     printf 'Release notes missing: %s\n' "$NOTES" >&2; exit 1

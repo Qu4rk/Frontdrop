@@ -1,6 +1,9 @@
 import Foundation
 
 enum UpdateChecker {
+    static let releasesURL = URL(string: "https://github.com/Qu4rk/Frontdrop/releases")!
+    private static let latestReleaseURL = URL(string: "https://api.github.com/repos/Qu4rk/Frontdrop/releases/latest")!
+
     enum Result: Equatable {
         case current
         case available(version: String, url: URL)
@@ -40,15 +43,15 @@ enum UpdateChecker {
               let current = components(currentVersion) else { throw UpdateError.invalidRelease }
         guard latest.lexicographicallyPrecedes(current) == false && latest != current else { return .current }
         let version = String(tag.dropFirst())
-        let compatible = release.assets.contains {
-            $0.name == "Frontdrop-\(version)-\(architecture).dmg" || $0.name == "Frontdrop-\(version)-universal.dmg"
-        }
-        guard compatible else { return .noCompatibleDownload(version: version) }
-        return .available(version: version, url: URL(string: "https://github.com/GenQu4rk/Frontdrop/releases/tag/\(tag)")!)
+        let candidates = ["Frontdrop-\(version)-\(architecture).dmg", "Frontdrop-\(version)-universal.dmg"]
+        let assetNames = Set(release.assets.map(\.name))
+        guard let filename = candidates.first(where: assetNames.contains) else { return .noCompatibleDownload(version: version) }
+        let url = releasesURL.appendingPathComponent("download").appendingPathComponent(tag).appendingPathComponent(filename)
+        return .available(version: version, url: url)
     }
 
     static func check(currentVersion: String, architecture: String) async throws -> Result {
-        var request = URLRequest(url: URL(string: "https://api.github.com/repos/GenQu4rk/Frontdrop/releases/latest")!)
+        var request = URLRequest(url: latestReleaseURL)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("Frontdrop/\(currentVersion)", forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 15

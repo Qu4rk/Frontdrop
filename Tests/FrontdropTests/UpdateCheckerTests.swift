@@ -12,13 +12,18 @@ struct UpdateCheckerTests {
         }
 
         let newer = try UpdateChecker.evaluate(release("v1.6.0"), currentVersion: "1.5.3", architecture: "arm64")
-        precondition(newer == .available(version: "1.6.0", url: URL(string: "https://github.com/GenQu4rk/Frontdrop/releases/tag/v1.6.0")!))
+        precondition(newer == .available(version: "1.6.0", url: URL(string: "https://github.com/Qu4rk/Frontdrop/releases/download/v1.6.0/Frontdrop-1.6.0-arm64.dmg")!))
         let same = try UpdateChecker.evaluate(release("v1.6.0"), currentVersion: "1.6.0", architecture: "arm64")
         let older = try UpdateChecker.evaluate(release("v1.5.3"), currentVersion: "1.6.0", architecture: "arm64")
         let universal = try UpdateChecker.evaluate(release("v1.10.0", assets: ["Frontdrop-1.10.0-universal.dmg"]), currentVersion: "1.9.9", architecture: "arm64")
         let intel = try UpdateChecker.evaluate(release("v1.6.0", assets: ["Frontdrop-1.6.0-arm64.dmg"]), currentVersion: "1.5.3", architecture: "x86_64")
+        let both = try UpdateChecker.evaluate(
+            release("v1.6.0", assets: ["Frontdrop-1.6.0-universal.dmg", "Frontdrop-1.6.0-arm64.dmg"]),
+            currentVersion: "1.5.3", architecture: "arm64"
+        )
+        precondition(both == newer, "Prefer the native DMG when both downloads exist")
         precondition(same == .current && older == .current)
-        precondition(universal == .available(version: "1.10.0", url: URL(string: "https://github.com/GenQu4rk/Frontdrop/releases/tag/v1.10.0")!))
+        precondition(universal == .available(version: "1.10.0", url: URL(string: "https://github.com/Qu4rk/Frontdrop/releases/download/v1.10.0/Frontdrop-1.10.0-universal.dmg")!))
         precondition(intel == .noCompatibleDownload(version: "1.6.0"))
         do {
             _ = try UpdateChecker.evaluate(release("bad/../../../other"), currentVersion: "1.5.3", architecture: "arm64")

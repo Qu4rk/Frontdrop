@@ -81,7 +81,7 @@ struct PlaybackSettings: View {
                         .buttonStyle(FluidButtonStyle(prominent: true))
                 }
                 Spacer()
-                Link("View All Releases on GitHub ↗", destination: URL(string: "https://github.com/GenQu4rk/Frontdrop/releases")!).font(.callout)
+                Link("Release Notes and Checksums on GitHub ↗", destination: UpdateChecker.releasesURL).font(.callout)
             }.padding(30).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .tabItem { Label("Updates", systemImage: "arrow.down.circle") }
         }

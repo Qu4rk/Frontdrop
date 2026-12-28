@@ -5,7 +5,7 @@
 <h1 align="center">Frontdrop</h1>
 <p align="center"><strong>A little atmosphere for your Mac.</strong></p>
 <p align="center">Native animated wallpapers. Original scenes, community videos, and your own collection.<br>No Frontdrop account, subscription, watermark, or analytics.</p>
-<p align="center"><a href="https://github.com/GenQu4rk/Frontdrop/releases/latest">Download .dmg</a> · <a href="#build-and-run">Build from source</a> · <a href="#make-it-yours">Features</a> · <a href="#built-in-scenes">Scenes</a></p>
+<p align="center"><a href="https://github.com/Qu4rk/Frontdrop/releases/latest">Download .dmg</a> · <a href="#build-and-run">Build from source</a> · <a href="#make-it-yours">Features</a> · <a href="#built-in-scenes">Scenes</a></p>
 
 ![Frontdrop's dark gallery with responsive wallpaper cards, clear preview controls, and a persistent playback bar](docs/frontdrop-fluid.png)
 
@@ -13,13 +13,13 @@ Frontdrop puts muted, looping video and original Metal animations behind your de
 
 ## Download and install
 
-Get the **Apple silicon (arm64) DMG** from [GitHub Releases](https://github.com/GenQu4rk/Frontdrop/releases/latest). Requires macOS 14 or later.
+Get the **Apple silicon (arm64) DMG** from [GitHub Releases](https://github.com/Qu4rk/Frontdrop/releases/latest). Requires macOS 14 or later.
 
 1. Open the DMG. Quit any running copy of Frontdrop before updating.
 2. Drag **Frontdrop.app** onto **Applications**.
 3. Eject the disk image, open Frontdrop from Applications, and click **Set Wallpaper**.
 
-The community build is **ad-hoc signed and not notarized by Apple**. If macOS blocks it, review [Apple's guidance for opening downloaded apps](https://support.apple.com/en-gb/102445). A SHA-256 checksum accompanies each DMG; download both files to the same folder and verify with `shasum -a 256 -c Frontdrop-1.8.0-arm64.dmg.sha256`.
+The community build is **ad-hoc signed and not notarized by Apple**. If macOS blocks it, review [Apple's guidance for opening downloaded apps](https://support.apple.com/en-gb/102445). A SHA-256 checksum accompanies each DMG; download both files to the same folder and verify with `shasum -a 256 -c Frontdrop-1.8.1-arm64.dmg.sha256`.
 
 Intel Macs can build from source; Intel runtime behaviour has not been verified.
 
@@ -28,7 +28,7 @@ Intel Macs can build from source; Intel runtime behaviour has not been verified.
 Requires **macOS 14+** and Apple's command-line developer tools with a **Swift 6 toolchain**. The recorded runtime checks were on Apple silicon with macOS 26.6.2; older macOS versions have not been runtime-tested. Frontdrop uses Apple frameworks with no third-party package dependencies.
 
 ```sh
-git clone https://github.com/GenQu4rk/Frontdrop.git
+git clone https://github.com/Qu4rk/Frontdrop.git
 cd Frontdrop
 ./scripts/build.sh
 open dist/Frontdrop.app
@@ -40,7 +40,7 @@ If the developer tools are missing, install them with `xcode-select --install` f
 
 To create a distributable DMG and checksum on your Mac, run `./scripts/package-dmg.sh`. It rebuilds the app and writes architecture-labelled files to `dist/`.
 
-To publish an update, increment the version and build number in `packaging/Info.plist`, add `docs/releases/vVERSION.md`, commit those changes on `main`, then run `./scripts/publish-release.sh` while signed into `gh` as **GenQu4rk**. The script tests, builds, checks the DMG, pushes `main`, and publishes a public GitHub Release with the DMG and checksum. Installed copies can find the latest compatible release with **Settings → Updates → Check for Updates**; users install it by downloading the new DMG.
+To publish an update, increment the version and build number in `packaging/Info.plist`, add `docs/releases/vVERSION.md`, commit those changes on `main`, then run `./scripts/publish-release.sh` while signed into `gh` as **Qu4rk**. The script tests, builds, checks the DMG, pushes `main`, and publishes a public GitHub Release with the DMG and checksum. Installed copies can find the latest compatible release with **Settings → Updates → Check for Updates**; users install it by downloading the new DMG.
 
 ## Make it yours
 
