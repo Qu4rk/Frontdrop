@@ -19,7 +19,7 @@ Get the **Apple silicon (arm64) DMG** from [GitHub Releases](https://github.com/
 2. Drag **Frontdrop.app** onto **Applications**.
 3. Eject the disk image, open Frontdrop from Applications, and click **Set Wallpaper**.
 
-The community build is **ad-hoc signed and not notarized by Apple**. If macOS blocks it, review [Apple's guidance for opening downloaded apps](https://support.apple.com/en-gb/102445). A SHA-256 checksum accompanies each DMG; download both files to the same folder and verify with `shasum -a 256 -c Frontdrop-1.8.2-arm64.dmg.sha256`.
+The community build is **ad-hoc signed and not notarized by Apple**. If macOS blocks it, review [Apple's guidance for opening downloaded apps](https://support.apple.com/en-gb/102445). A SHA-256 checksum accompanies each DMG; download both files to the same folder and verify with `shasum -a 256 -c Frontdrop-1.8.3-arm64.dmg.sha256`.
 
 Intel Macs can build from source; Intel runtime behaviour has not been verified.
 
