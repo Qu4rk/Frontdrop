@@ -5,7 +5,15 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     static var onTerminate: (() -> Void)?
     let windowPresence = WindowPresenceController(application: .shared)
-    func applicationDidFinishLaunching(_ notification: Notification) { windowPresence.start() }
+    #if FRONTDROP_SPARKLE
+    let updater = FrontdropUpdater()
+    #endif
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        windowPresence.start()
+        #if FRONTDROP_SPARKLE
+        updater.start()
+        #endif
+    }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationWillTerminate(_ notification: Notification) { windowPresence.stop(); Self.onTerminate?() }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -36,7 +44,13 @@ struct FrontdropApp: App {
         } label: {
             Image(nsImage: BrandAssets.menuBar).accessibilityLabel("Frontdrop")
         }
-        Settings { PlaybackSettings().environmentObject(model) }
+        Settings {
+            #if FRONTDROP_SPARKLE
+            PlaybackSettings(updater: delegate.updater).environmentObject(model)
+            #else
+            PlaybackSettings().environmentObject(model)
+            #endif
+        }
     }
 }
 

@@ -2,9 +2,13 @@ import SwiftUI
 
 struct PlaybackSettings: View {
     @EnvironmentObject var model: LibraryStore
+    #if FRONTDROP_SPARKLE
+    @ObservedObject var updater: FrontdropUpdater
+    #else
     @State private var checkingForUpdates = false
     @State private var updateStatus: String?
     @State private var updateURL: URL?
+    #endif
     private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0" }
 
     var body: some View {
@@ -64,6 +68,13 @@ struct PlaybackSettings: View {
                     }
                 }
                 Text("Keep your desktop moving.").font(.title3.weight(.medium))
+                #if FRONTDROP_SPARKLE
+                Text("Install updates here. Frontdrop downloads and verifies the update, then restarts to apply it.")
+                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button(action: updater.checkForUpdates) {
+                    Label("Check for Updates", systemImage: "arrow.triangle.2.circlepath")
+                }.buttonStyle(FluidButtonStyle(prominent: true)).disabled(!updater.canCheckForUpdates)
+                #else
                 Text("Check for the latest release, then download the new app. Quit Frontdrop and replace your installed copy to update.")
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Button(action: checkForUpdates) {
@@ -80,6 +91,7 @@ struct PlaybackSettings: View {
                     Link(destination: updateURL) { Label("Download New Version", systemImage: "arrow.down.circle") }
                         .buttonStyle(FluidButtonStyle(prominent: true))
                 }
+                #endif
                 Spacer()
                 Link("Release Notes and Checksums on GitHub ↗", destination: UpdateChecker.releasesURL).font(.callout)
             }.padding(30).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -89,6 +101,7 @@ struct PlaybackSettings: View {
         .preferredColorScheme(.dark)
     }
 
+    #if !FRONTDROP_SPARKLE
     private func checkForUpdates() {
         checkingForUpdates = true
         updateStatus = nil
@@ -111,4 +124,5 @@ struct PlaybackSettings: View {
             } catch { updateStatus = "Couldn’t check for updates. \(error.localizedDescription)" }
         }
     }
+    #endif
 }
