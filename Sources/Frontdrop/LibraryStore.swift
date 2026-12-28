@@ -6,7 +6,15 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class LibraryStore: ObservableObject {
-    @Published var state: LibraryState { didSet { persist(); engine?.reconcile() } }
+    @Published private var libraryState: LibraryState
+    var state: LibraryState {
+        get { libraryState }
+        set {
+            libraryState = newValue
+            persist()
+            engine?.reconcile()
+        }
+    }
     @Published var selectedID: String
     @Published var error: String?
     @Published var importing = false
@@ -47,7 +55,7 @@ final class LibraryStore: ObservableObject {
             }
             storageReady = true
         } catch { loadError = "The saved library could not be opened: \(error.localizedDescription). Your video files have been kept." }
-        state = loaded
+        libraryState = loaded
         selectedID = loaded.activeID
         error = loadError
         if !scenes.contains(where: { $0.id == selectedID }) { selectedID = Wallpaper.builtins[0].id }
@@ -61,6 +69,14 @@ final class LibraryStore: ObservableObject {
         // Only managed filenames are accepted from persisted state.
         guard filename == URL(fileURLWithPath: filename).lastPathComponent else { return nil }
         return directory.appendingPathComponent("Videos").appendingPathComponent(filename)
+    }
+    func playbackVideoURL(for scene: Wallpaper) throws -> URL {
+        guard let url = videoURL(for: scene),
+              (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+              FileManager.default.isReadableFile(atPath: url.path) else {
+            throw RenderError.unavailable("The video is missing or unreadable. Import it again to use it as a wallpaper.")
+        }
+        return url
     }
     func start() {
         guard engine == nil else { return }
@@ -88,12 +104,25 @@ final class LibraryStore: ObservableObject {
         try requireStorageAvailable()
         try JSONEncoder().encode(next).write(to: stateURL, options: .atomic)
     }
+    private func commit(_ next: LibraryState) throws {
+        try save(next)
+        libraryState = next
+        engine?.reconcile()
+    }
     func apply(_ scene: Wallpaper? = nil) {
+        let replacement = scene ?? selected
+        do {
+            if replacement.shader == nil { _ = try playbackVideoURL(for: replacement) }
+        } catch {
+            self.error = error.localizedDescription
+            return
+        }
         var next = state
-        next.activeID = (scene ?? selected).id
+        next.activeID = replacement.id
         next.enabled = true
         next.manuallyPaused = false
-        state = next
+        do { try commit(next) }
+        catch { self.error = "Could not save your library: \(error.localizedDescription)" }
     }
     func setVideoFraming(_ framing: VideoFraming, for scene: Wallpaper) {
         guard scene.shader == nil, let index = state.imports.firstIndex(where: { $0.id == scene.id }), state.imports[index].framing != framing else { return }
@@ -102,8 +131,11 @@ final class LibraryStore: ObservableObject {
     func stop() { state.enabled = false }
     func togglePause() { state.manuallyPaused.toggle() }
     func favourite(_ scene: Wallpaper) {
-        if state.favourites.contains(scene.id) { state.favourites.remove(scene.id) }
-        else { state.favourites.insert(scene.id) }
+        var next = state
+        if next.favourites.contains(scene.id) { next.favourites.remove(scene.id) }
+        else { next.favourites.insert(scene.id) }
+        do { try commit(next) }
+        catch { self.error = "Could not save your library: \(error.localizedDescription)" }
     }
     func nextScene() {
         let preferred = scenes.filter { state.favourites.contains($0.id) }

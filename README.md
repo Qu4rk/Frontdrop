@@ -19,13 +19,13 @@ Get the **Apple silicon (arm64) DMG** from [GitHub Releases](https://github.com/
 2. Drag **Frontdrop.app** onto **Applications**.
 3. Eject the disk image, open Frontdrop from Applications, and click **Set Wallpaper**.
 
-The community build is **ad-hoc signed and not notarized by Apple**. If macOS blocks it, review [Apple's guidance for opening downloaded apps](https://support.apple.com/en-gb/102445). A SHA-256 checksum accompanies each DMG; download both files to the same folder and verify with `shasum -a 256 -c Frontdrop-1.8.1-arm64.dmg.sha256`.
+The community build is **ad-hoc signed and not notarized by Apple**. If macOS blocks it, review [Apple's guidance for opening downloaded apps](https://support.apple.com/en-gb/102445). A SHA-256 checksum accompanies each DMG; download both files to the same folder and verify with `shasum -a 256 -c Frontdrop-1.8.2-arm64.dmg.sha256`.
 
 Intel Macs can build from source; Intel runtime behaviour has not been verified.
 
 ## Build and run
 
-Requires **macOS 14+** and Apple's command-line developer tools with a **Swift 6 toolchain**. The recorded runtime checks were on Apple silicon with macOS 26.6.2; older macOS versions have not been runtime-tested. Frontdrop uses Apple frameworks with no third-party package dependencies.
+Requires **macOS 14+** and Apple's command-line developer tools with a **Swift 6 toolchain**. Recent runtime checks were on Apple silicon with macOS 27.2.1; the macOS 14 minimum is a deployment target, not a claim of testing every macOS release. Frontdrop uses Apple frameworks with no third-party package dependencies.
 
 ```sh
 git clone https://github.com/Qu4rk/Frontdrop.git
