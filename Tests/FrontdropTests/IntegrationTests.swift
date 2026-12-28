@@ -30,8 +30,8 @@ struct IntegrationTests {
         precondition(restored.state.imports.count == 1 && restored.state.favourites.contains(scene.id), "Library not persisted")
         precondition(restored.state.activeID == scene.id && restored.state.enabled, "Applied scene not persisted")
         print("PASS: real video imported, copied, thumbnailed, favourited and restored")
-        let desktop = DesktopEngine(store: model)
-        desktop.start()
+        model.start()
+        let desktop = model.engine!
         func wallpaperWindows() -> [Int] {
             NSApplication.shared.windows.filter { $0 is DesktopWindow }.map(\.windowNumber).sorted()
         }
@@ -50,6 +50,24 @@ struct IntegrationTests {
         desktop.reconcile()
         precondition(originalPlayers.allSatisfy { $0.playerLayer.videoGravity == .resizeAspect }, "Fit must restore the complete frame")
         print("PASS: desktop Fit/Fill updates live without rebuilding players and persists per wallpaper")
+        let missing = try await model.importVideo(source, title: "Missing replacement", sourceURL: nil, category: "Imported")
+        let missingFile = model.videoURL(for: missing)!
+        try FileManager.default.removeItem(at: missingFile)
+        let player = originalPlayers[0].player
+        let readyBy = Date().addingTimeInterval(3)
+        while player.currentTime().seconds <= 0.05 && Date() < readyBy { try await Task.sleep(for: .milliseconds(25)) }
+        precondition(player.rate > 0 && player.currentTime().seconds > 0.05, "The original wallpaper must be playing before the failed switch")
+        let playingWindows = wallpaperWindows()
+        model.error = nil
+        model.apply(missing)
+        precondition(model.error?.contains("missing") == true, "Missing replacement must report an actionable error")
+        precondition(model.state.enabled && model.active.id == scene.id, "Missing replacement must preserve the active wallpaper")
+        precondition(wallpaperWindows() == playingWindows && player.rate > 0, "Missing replacement must keep the original wallpaper playing")
+        let afterRejectedApply = LibraryStore(directory: root)
+        precondition(afterRejectedApply.state.enabled && afterRejectedApply.active.id == scene.id, "Reopening after a rejected switch must select the last working wallpaper")
+        model.remove(missing)
+        model.error = nil
+        print("PASS: missing replacement leaves the original wallpaper playing and saved across reopen")
         desktop.shutdown()
         print("PASS: unchanged display geometry keeps the desktop windows and players")
         let playerView = VideoSceneView(url: copied)
@@ -134,6 +152,11 @@ struct IntegrationTests {
         let removalVideo = configuredStore.videoURL(for: configuredVideo)!
         try FileManager.default.removeItem(at: metadata)
         try FileManager.default.createDirectory(at: metadata, withIntermediateDirectories: false)
+        configuredStore.error = nil
+        configuredStore.favourite(configuredVideo)
+        precondition(configuredStore.error != nil, "A failed favourite commit must report the error")
+        precondition(configuredStore.state.favourites == beforeRemoval.favourites, "A failed favourite commit must preserve the visible favourite state")
+        configuredStore.error = nil
         configuredStore.remove(configuredVideo)
         precondition(configuredStore.error != nil, "A failed removal commit must report the error")
         precondition(FileManager.default.fileExists(atPath: removalVideo.path), "A failed removal commit must preserve the managed video")
@@ -142,6 +165,8 @@ struct IntegrationTests {
         try removalMetadata.write(to: metadata)
         let removalReload = LibraryStore(storage: storage)
         precondition(removalReload.state.imports.contains(configuredVideo) && FileManager.default.fileExists(atPath: removalReload.videoURL(for: configuredVideo)!.path), "Reopening after a failed removal must retain playable media")
+        precondition(removalReload.state.favourites == beforeRemoval.favourites, "Reopened favourites must match the preserved visible state")
+        print("PASS: failed favourite change preserves visible and saved favourites")
         configuredStore.error = nil
         configuredStore.remove(configuredVideo)
         precondition(configuredStore.error == nil && configuredStore.state.imports.isEmpty && !configuredStore.state.enabled && !FileManager.default.fileExists(atPath: removalVideo.path), "Successful removal must commit metadata and remove the owned copy")

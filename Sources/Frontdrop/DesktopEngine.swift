@@ -69,8 +69,7 @@ final class DesktopEngine {
                 for screen in targetScreens {
                     let view: NSView
                     if scene.shader != nil { view = try AnimatedSceneView(scene: scene) }
-                    else if let url = store.videoURL(for: scene), FileManager.default.fileExists(atPath: url.path) { view = VideoSceneView(url: url, framing: scene.framing) }
-                    else { throw RenderError.unavailable("The video is missing. Import it again to use it as a wallpaper.") }
+                    else { view = VideoSceneView(url: try store.playbackVideoURL(for: scene), framing: scene.framing) }
                     let onError: (Error) -> Void = { [weak self, weak store] error in
                         store?.error = "Wallpaper playback failed: \(error.localizedDescription)"
                         store?.stop()
