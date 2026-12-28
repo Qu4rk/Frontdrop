@@ -40,7 +40,7 @@ If the developer tools are missing, install them with `xcode-select --install` f
 
 To create a distributable DMG and checksum on your Mac, run `./scripts/package-dmg.sh`. It rebuilds the app and writes architecture-labelled files to `dist/`.
 
-To publish an update, increment the version and build number in `packaging/Info.plist`, add `docs/releases/vVERSION.md`, commit those changes on `main`, then run `./scripts/publish-release.sh` while signed into `gh` as **Qu4rk**. The script tests, builds, checks the DMG, pushes `main`, and publishes a public GitHub Release with the DMG and checksum. Installed copies can find the latest compatible release with **Settings → Updates → Check for Updates**; users install it by downloading the new DMG.
+See the [updater release guide](docs/Updates.md) for signing and publishing. Once you have installed a Sparkle-enabled release, **Settings → Updates → Check for Updates** can download, install, and relaunch Frontdrop without opening a browser. Older builds require a one-time DMG install to get the new updater. Source builds without a release key retain the manual download link.
 
 ## Make it yours
 

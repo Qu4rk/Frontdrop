@@ -32,7 +32,19 @@ if ! git merge-base --is-ancestor origin/main HEAD; then
 fi
 
 ./scripts/test.sh
-./scripts/package-dmg.sh
+# The production release key belongs in the maintainer’s login Keychain.
+SIGNING_ACCOUNT=frontdrop-release
+if [ ! -s packaging/UpdatePublicKey ]; then
+    printf 'Missing pinned Frontdrop release public key. See docs/Updates.md.\n' >&2; exit 1
+fi
+IFS= read -r PINNED_PUBLIC_KEY < packaging/UpdatePublicKey
+SPARKLE_TOOLS=$(bash scripts/fetch-sparkle.sh)
+UPDATE_PUBLIC_KEY=$("$SPARKLE_TOOLS/bin/generate_keys" --account "$SIGNING_ACCOUNT" -p)
+if [ -z "$UPDATE_PUBLIC_KEY" ] || [ "$UPDATE_PUBLIC_KEY" != "$PINNED_PUBLIC_KEY" ]; then
+    printf 'The Keychain release key does not match the pinned Frontdrop public key.\n' >&2; exit 1
+fi
+FRONTDROP_UPDATE_PUBLIC_KEY="$UPDATE_PUBLIC_KEY" ./scripts/package-dmg.sh
+python3 scripts/test-updater-config.py dist/Frontdrop.app
 ARCH="$(lipo -archs dist/Frontdrop.app/Contents/MacOS/Frontdrop)"
 case "$ARCH" in
     arm64|x86_64) ;;
@@ -48,8 +60,25 @@ fi
     cd dist
     shasum -a 256 -c "$(basename "$CHECKSUM")"
 )
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/frontdrop-release.XXXXXX")
+trap 'rm -rf "$WORK"' EXIT
+python3 scripts/prepare-sparkle-release.py dist/Frontdrop.app "$WORK/signed" --account "$SIGNING_ACCOUNT"
+ZIP="$WORK/signed/Frontdrop-$VERSION-$ARCH.zip"
+APPCAST="$WORK/signed/appcast.xml"
+SHA=$(git rev-parse HEAD)
 git push origin main
-gh release create "$TAG" "$DMG" "$CHECKSUM" \
-    --repo "$REPOSITORY" --target "$(git rev-parse HEAD)" \
-    --title "Frontdrop $VERSION" --notes-file "$NOTES" --latest
+[ "$(gh api "repos/$REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$SHA" ]
+gh release create "$TAG" "$DMG" "$CHECKSUM" "$ZIP" "$APPCAST" \
+    --repo "$REPOSITORY" --target "$SHA" --draft \
+    --title "Frontdrop $VERSION" --notes-file "$NOTES"
+[ "$(gh release view "$TAG" --repo "$REPOSITORY" --json isDraft,targetCommitish --jq '[.isDraft,.targetCommitish] | @tsv')" = "$(printf 'true\t%s' "$SHA")" ]
+mkdir "$WORK/readback"
+gh release download "$TAG" --repo "$REPOSITORY" --dir "$WORK/readback" --pattern '*'
+for asset in "$DMG" "$CHECKSUM" "$ZIP" "$APPCAST"; do
+    cmp "$asset" "$WORK/readback/${asset##*/}"
+done
+(cd "$WORK/readback" && shasum -a 256 -c "${CHECKSUM##*/}")
+gh release edit "$TAG" --repo "$REPOSITORY" --draft=false --latest
+[ "$(gh api "repos/$REPOSITORY/releases/latest" --jq .tag_name)" = "$TAG" ]
+[ "$(gh api "repos/$REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)" = "$SHA" ]
 gh release view "$TAG" --repo "$REPOSITORY" --json url --jq .url
